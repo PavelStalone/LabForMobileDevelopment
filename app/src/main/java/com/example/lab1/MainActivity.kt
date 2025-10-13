@@ -1,21 +1,15 @@
 package com.example.lab1
 
 import android.os.Bundle
-import android.util.Log
-import android.view.View
-import android.view.ViewGroup
+import android.view.LayoutInflater
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentContainerView
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.commit
+import androidx.navigation.findNavController
 import com.example.lab1.ui.theme.AppTheme
 
 class MainActivity : LogActivity() {
@@ -31,24 +25,30 @@ class MainActivity : LogActivity() {
         super.onCreate(savedInstanceState)
 
         onBackPressedDispatcher.addCallback {
-            if (System.currentTimeMillis() - timestamp <= BACK_TIMEOUT) {
-                count++
+            val navController = findNavController(R.id.nav_host_fragment)
 
-                if (count >= COUNT_TO_EXIT) {
-                    finish()
+            if (navController.previousBackStackEntry == null) {
+                if (System.currentTimeMillis() - timestamp <= BACK_TIMEOUT) {
+                    count++
+
+                    if (count >= COUNT_TO_EXIT) {
+                        finish()
+                    }
+                } else {
+                    count = 1
                 }
-            } else {
-                count = 1
-            }
 
-            timestamp = System.currentTimeMillis()
-            toast?.cancel()
-            toast = Toast.makeText(
-                applicationContext,
-                "Click ${COUNT_TO_EXIT - count} for exit",
-                Toast.LENGTH_SHORT
-            )
-            toast?.show()
+                timestamp = System.currentTimeMillis()
+                toast?.cancel()
+                toast = Toast.makeText(
+                    applicationContext,
+                    "Click ${COUNT_TO_EXIT - count} for exit",
+                    Toast.LENGTH_SHORT
+                )
+                toast?.show()
+            } else {
+                navController.popBackStack()
+            }
         }
 
         enableEdgeToEdge()
@@ -57,23 +57,9 @@ class MainActivity : LogActivity() {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
-                        FragmentContainerView(context).apply {
-                            id = containerId
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                            )
-                        }
+                        LayoutInflater.from(context).inflate(R.layout.nav_host, null, false)
                     }
                 )
-
-                LaunchedEffect(Unit) {
-                    navigateToFragment(
-                        supportFragmentManager,
-                        OnboardFragment(),
-                        addToBackStack = false,
-                    )
-                }
             }
         }
     }
@@ -82,20 +68,5 @@ class MainActivity : LogActivity() {
 
         private const val BACK_TIMEOUT = 5000L
         private const val COUNT_TO_EXIT = 5
-
-        private val containerId = View.generateViewId()
-
-        fun navigateToFragment(
-            fragmentManager: FragmentManager,
-            fragment: Fragment,
-            args: Bundle? = null,
-            addToBackStack: Boolean = true,
-        ) {
-            fragmentManager.commit {
-                replace(containerId, fragment::class.java, args)
-                if (addToBackStack) addToBackStack(fragment.toString())
-            }
-            Log.d("Activity", fragmentManager.backStackEntryCount.toString())
-        }
     }
 }

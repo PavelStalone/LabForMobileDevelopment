@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.findNavController
 import com.example.lab1.ui.icon.CloneTrooper
 import com.example.lab1.ui.icon.CustomIcons
 import com.example.lab1.ui.icon.DarthVader
@@ -47,7 +48,7 @@ class OnboardFragment : Fragment() {
                         .padding(innerPadding)
                         .padding(horizontal = 24.dp),
                     onSignIn = {
-                        MainActivity.navigateToFragment(parentFragmentManager, SignInFragment())
+                        findNavController().navigate(OnboardFragmentDirections.actionOnboardToSignIn(null))
                     },
                 )
             }

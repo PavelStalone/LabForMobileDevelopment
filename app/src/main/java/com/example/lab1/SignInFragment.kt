@@ -25,10 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.navArgs
 import com.example.lab1.domain.model.User
 import com.example.lab1.ui.component.EmailField
 import com.example.lab1.ui.component.PasswordField
@@ -36,6 +36,8 @@ import com.example.lab1.ui.theme.AppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class SignInFragment : Fragment() {
+
+    val args: SignInFragmentArgs by navArgs()
 
     private val userFlow: MutableStateFlow<User?> =
         MutableStateFlow(null)
@@ -49,33 +51,17 @@ class SignInFragment : Fragment() {
             val user by userFlow.collectAsState()
 
             LaunchedEffect(Unit) {
-                userFlow.value = arguments?.getParcelable("user", User::class.java)
+                userFlow.value = args.user
             }
 
             SignInScreen(
                 userName = user?.userName ?: "",
                 userEmail = user?.email ?: "",
                 onSignUp = {
-                    MainActivity.navigateToFragment(
-                        parentFragmentManager,
-                        SignUpFragment()
-                    )
+                    findNavController().navigate(SignInFragmentDirections.actionSignInToSignUp())
                 },
                 onSignedIn = {
-                    val bundle = bundleOf("name" to user?.userName)
-
-                    repeat(parentFragmentManager.backStackEntryCount) {
-                        parentFragmentManager.popBackStack(
-                            null,
-                            FragmentManager.POP_BACK_STACK_INCLUSIVE
-                        )
-                    }
-                    MainActivity.navigateToFragment(
-                        parentFragmentManager,
-                        HomeFragment(),
-                        bundle,
-                        addToBackStack = false,
-                    )
+                    findNavController().navigate(SignInFragmentDirections.actionSignInToHome(user?.userName))
                 },
             )
         }

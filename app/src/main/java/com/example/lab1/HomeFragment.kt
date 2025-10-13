@@ -41,10 +41,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.navArgs
 import com.example.lab1.domain.model.User
 import com.example.lab1.ui.theme.AppTheme
 
 class HomeFragment : Fragment() {
+
+    val args: HomeFragmentArgs by navArgs()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -52,7 +55,7 @@ class HomeFragment : Fragment() {
         savedInstanceState: Bundle?
     ) = content {
         AppTheme {
-            val userName = arguments?.getString("name")
+            val userName = args.name
 
             Scaffold { innerPadding ->
                 HomeScreen(

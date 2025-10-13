@@ -28,8 +28,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.findNavController
 import com.example.lab1.domain.model.User
 import com.example.lab1.ui.component.PasswordField
 import com.example.lab1.ui.component.PrimaryButton
@@ -49,19 +49,10 @@ class SignUpFragment : Fragment() {
                         .padding(innerPadding)
                         .padding(24.dp),
                     onRegistered = { user ->
-                        val bundle = bundleOf("user" to user)
-
-                        repeat(parentFragmentManager.backStackEntryCount){
-                            parentFragmentManager.popBackStack(null, 0)
-                        }
-                        MainActivity.navigateToFragment(
-                            parentFragmentManager,
-                            SignInFragment(),
-                            bundle
-                        )
+                        findNavController().navigate(SignUpFragmentDirections.actionSignUpToSignIn(user))
                     },
                     onBackToSignIn = {
-                        parentFragmentManager.popBackStack()
+                        findNavController().popBackStack()
                     }
                 )
             }
