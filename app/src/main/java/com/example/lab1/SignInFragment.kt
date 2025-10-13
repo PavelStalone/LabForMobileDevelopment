@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.compose.content
 import com.example.lab1.domain.model.User
 import com.example.lab1.ui.component.EmailField
@@ -63,10 +64,17 @@ class SignInFragment : Fragment() {
                 onSignedIn = {
                     val bundle = bundleOf("name" to user?.userName)
 
+                    repeat(parentFragmentManager.backStackEntryCount) {
+                        parentFragmentManager.popBackStack(
+                            null,
+                            FragmentManager.POP_BACK_STACK_INCLUSIVE
+                        )
+                    }
                     MainActivity.navigateToFragment(
                         parentFragmentManager,
                         HomeFragment(),
-                        bundle
+                        bundle,
+                        addToBackStack = false,
                     )
                 },
             )

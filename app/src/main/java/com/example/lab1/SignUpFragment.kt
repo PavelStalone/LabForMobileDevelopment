@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.compose.content
 import com.example.lab1.domain.model.User
 import com.example.lab1.ui.component.PasswordField
@@ -50,6 +51,9 @@ class SignUpFragment : Fragment() {
                     onRegistered = { user ->
                         val bundle = bundleOf("user" to user)
 
+                        repeat(parentFragmentManager.backStackEntryCount){
+                            parentFragmentManager.popBackStack(null, 0)
+                        }
                         MainActivity.navigateToFragment(
                             parentFragmentManager,
                             SignInFragment(),
@@ -57,10 +61,7 @@ class SignUpFragment : Fragment() {
                         )
                     },
                     onBackToSignIn = {
-                        MainActivity.navigateToFragment(
-                            parentFragmentManager,
-                            SignInFragment(),
-                        )
+                        parentFragmentManager.popBackStack()
                     }
                 )
             }
@@ -74,10 +75,10 @@ private fun SignUpScreen(
     onBackToSignIn: () -> Unit = {},
     onRegistered: (user: User) -> Unit = { _ -> },
 ) {
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("Pavel") }
+    var email by remember { mutableStateOf("pavel.shoplik@test.com") }
+    var password by remember { mutableStateOf("12341234") }
+    var confirm by remember { mutableStateOf("12341234") }
     var sex by remember { mutableStateOf(true) }
 
     var nameError by remember { mutableStateOf<String?>(null) }

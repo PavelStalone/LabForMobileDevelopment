@@ -1,6 +1,7 @@
 package com.example.lab1
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -67,9 +68,11 @@ class MainActivity : LogActivity() {
                 )
 
                 LaunchedEffect(Unit) {
-                    supportFragmentManager.beginTransaction()
-                        .add(containerId, OnboardFragment())
-                        .commit()
+                    navigateToFragment(
+                        supportFragmentManager,
+                        OnboardFragment(),
+                        addToBackStack = false,
+                    )
                 }
             }
         }
@@ -86,11 +89,13 @@ class MainActivity : LogActivity() {
             fragmentManager: FragmentManager,
             fragment: Fragment,
             args: Bundle? = null,
+            addToBackStack: Boolean = true,
         ) {
             fragmentManager.commit {
-                add(containerId, fragment::class.java, args)
-                addToBackStack(fragment.toString())
+                replace(containerId, fragment::class.java, args)
+                if (addToBackStack) addToBackStack(fragment.toString())
             }
+            Log.d("Activity", fragmentManager.backStackEntryCount.toString())
         }
     }
 }
