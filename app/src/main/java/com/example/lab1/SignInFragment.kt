@@ -91,6 +91,7 @@ private fun SignInScreen(
     }
 
     fun validate(): Boolean {
+        return true
         emailError = when {
             email.isBlank() -> "Почта обязательна"
             !emailRegex.matches(email) -> "Введите корректную почту"

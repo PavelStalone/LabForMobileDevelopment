@@ -19,7 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.lab1.R
 import com.example.lab1.ui.component.ApiResponse
+import kotlinx.serialization.Serializable
 
+@Serializable
 sealed interface StarWarsData
 
 fun StarWarsData.asResponse(): ApiResponse = object : ApiResponse {

@@ -1,6 +1,7 @@
 package com.example.lab1
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -11,11 +12,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,14 +33,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.example.lab1.domain.model.starwars.asResponse
 import com.example.lab1.network.StarWarsApi
 import com.example.lab1.network.ktor.KtorStarWarsApi
+import com.example.lab1.store.StarWarsCache
+import com.example.lab1.store.file.ExternalFileStorage
+import com.example.lab1.store.inMemory.InMemoryCache
 import com.example.lab1.ui.component.ApiResponse
 import com.example.lab1.ui.theme.AppTheme
 
@@ -43,13 +55,32 @@ class HomeFragment : Fragment() {
 
     private val ktorStarWarsApi: StarWarsApi = KtorStarWarsApi()
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ) = content {
         AppTheme {
-            Scaffold { innerPadding ->
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        title = {},
+                        actions = {
+                            IconButton(
+                                onClick = {
+                                    findNavController().navigate(HomeFragmentDirections.actionHomeToSettings())
+                                }
+                            ) {
+                                Icon(Icons.Default.Settings, contentDescription = null)
+                            }
+                        }
+                    )
+                }
+            ) { innerPadding ->
                 HomeScreen(
                     starWarsApi = ktorStarWarsApi,
                     modifier = Modifier.padding(innerPadding),
@@ -73,26 +104,55 @@ private fun HomeScreen(
     starWarsApi: StarWarsApi,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val listState = rememberLazyListState()
+
     val responsesState = remember { mutableStateListOf<ApiResponse>() }
+    val externalFile = remember(context) {
+        ExternalFileStorage(
+            context = context,
+            fileName = "starWarsCache",
+        )
+    }
+
     var isLoading by remember { mutableStateOf(false) }
     var currentPage by remember { mutableIntStateOf(1) }
-
     var selectedTab by remember { mutableStateOf(Pages.PEOPLE) }
+
+    LaunchedEffect(Unit) {
+        val cache = externalFile.readFromFile(StarWarsCache.serializer())
+
+        Log.d("HomeFragment", "Backup cache: $cache")
+
+        if (cache != null) {
+            InMemoryCache.save(cache)
+            Log.d("HomeFragment", "Data from backup installed: $cache")
+        }
+    }
 
     suspend fun loadData(page: Int) {
         isLoading = true
 
-        val newItems = when (selectedTab) {
-            Pages.PEOPLE -> starWarsApi.getPeoples(page)
-            Pages.PLANET -> starWarsApi.getPlanets(page)
-            Pages.STARSHIP -> starWarsApi.getStarships(page)
-            Pages.VEHICLE -> starWarsApi.getVehicles(page)
-        }
+        val cacheItems = InMemoryCache.getPage(selectedTab.ordinal, page)
 
-        newItems.onSuccess { newItems ->
-            responsesState.addAll(newItems.map { it.asResponse() })
-            currentPage++
+        if (cacheItems != null) {
+            responsesState.addAll(cacheItems.map { it.asResponse() })
+            Log.d("HomeFragment", "Data from cache: $page")
+            currentPage = page
+        } else {
+            val newItems = when (selectedTab) {
+                Pages.PEOPLE -> starWarsApi.getPeoples(page)
+                Pages.PLANET -> starWarsApi.getPlanets(page)
+                Pages.STARSHIP -> starWarsApi.getStarships(page)
+                Pages.VEHICLE -> starWarsApi.getVehicles(page)
+            }
+
+            newItems.onSuccess { newItems ->
+                responsesState.addAll(newItems.map { it.asResponse() })
+                InMemoryCache.savePage(selectedTab.ordinal, page, newItems)
+                Log.d("HomeFragment", "Data from network: $page")
+                currentPage = page
+            }
         }
 
         isLoading = false
