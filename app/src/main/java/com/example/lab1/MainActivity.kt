@@ -7,9 +7,11 @@ import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.findNavController
+import com.example.lab1.store.room.LocalCacheDB
 import com.example.lab1.ui.theme.AppTheme
 
 class MainActivity : LogActivity() {
@@ -54,12 +56,16 @@ class MainActivity : LogActivity() {
         enableEdgeToEdge()
         setContent {
             AppTheme {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { context ->
-                        LayoutInflater.from(context).inflate(R.layout.nav_host, null, false)
-                    }
-                )
+                CompositionLocalProvider(
+                    LocalCacheDB provides (application as App).db
+                ) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { context ->
+                            LayoutInflater.from(context).inflate(R.layout.nav_host, null, false)
+                        }
+                    )
+                }
             }
         }
     }

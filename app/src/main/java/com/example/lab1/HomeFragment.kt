@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -46,6 +47,8 @@ import com.example.lab1.network.ktor.KtorStarWarsApi
 import com.example.lab1.store.StarWarsCache
 import com.example.lab1.store.file.ExternalFileStorage
 import com.example.lab1.store.inMemory.InMemoryCache
+import com.example.lab1.store.room.LocalCacheDB
+import com.example.lab1.store.room.entity.Cache
 import com.example.lab1.ui.component.ApiResponse
 import com.example.lab1.ui.theme.AppTheme
 
@@ -104,38 +107,46 @@ private fun HomeScreen(
     starWarsApi: StarWarsApi,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+//    val context = LocalContext.current
+    val dao = LocalCacheDB.current.cacheDao()
     val listState = rememberLazyListState()
 
     val responsesState = remember { mutableStateListOf<ApiResponse>() }
-    val externalFile = remember(context) {
-        ExternalFileStorage(
-            context = context,
-            fileName = "starWarsCache",
-        )
-    }
+//    val externalFile = remember(context) {
+//        ExternalFileStorage(
+//            context = context,
+//            fileName = "starWarsCache",
+//        )
+//    }
+
+    val cache by dao.getAll().collectAsState(emptyList())
 
     var isLoading by remember { mutableStateOf(false) }
     var currentPage by remember { mutableIntStateOf(1) }
     var selectedTab by remember { mutableStateOf(Pages.PEOPLE) }
 
-    LaunchedEffect(Unit) {
-        val cache = externalFile.readFromFile(StarWarsCache.serializer())
-
-        Log.d("HomeFragment", "Backup cache: $cache")
-
-        if (cache != null) {
-            InMemoryCache.save(cache)
-            Log.d("HomeFragment", "Data from backup installed: $cache")
-        }
-    }
+//    LaunchedEffect(Unit) {
+//        val cache = externalFile.readFromFile(StarWarsCache.serializer())
+//
+//        Log.d("HomeFragment", "Backup cache: $cache")
+//
+//        if (cache != null) {
+//            InMemoryCache.save(cache)
+//            Log.d("HomeFragment", "Data from backup installed: $cache")
+//        }
+//    }
 
     suspend fun loadData(page: Int) {
         isLoading = true
 
-        val cacheItems = InMemoryCache.getPage(selectedTab.ordinal, page)
+        val cacheEntity = cache.find { (type, _) -> type == selectedTab.ordinal }
+        Log.d("HomeFragment", "cacheEntity: $cacheEntity")
+        val cacheItems = cacheEntity?.pages?.get(page)
+        Log.d("HomeFragment", "cacheItems: $cacheItems")
+//        val cacheItems = InMemoryCache.getPage(selectedTab.ordinal, page)
 
-        if (cacheItems != null) {
+
+        if (!cacheItems.isNullOrEmpty()) {
             responsesState.addAll(cacheItems.map { it.asResponse() })
             Log.d("HomeFragment", "Data from cache: $page")
             currentPage = page
@@ -149,7 +160,13 @@ private fun HomeScreen(
 
             newItems.onSuccess { newItems ->
                 responsesState.addAll(newItems.map { it.asResponse() })
-                InMemoryCache.savePage(selectedTab.ordinal, page, newItems)
+                dao.insert(
+                    Cache(
+                        type = selectedTab.ordinal,
+                        pages = (cacheEntity?.pages ?: emptyMap()) + mapOf(page to newItems)
+                    )
+                )
+//                InMemoryCache.savePage(selectedTab.ordinal, page, newItems)
                 Log.d("HomeFragment", "Data from network: $page")
                 currentPage = page
             }

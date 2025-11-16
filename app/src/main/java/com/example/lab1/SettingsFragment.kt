@@ -138,7 +138,7 @@ class SettingsFragment : Fragment() {
 }
 
 @Composable
-fun SettingsScreen(
+private fun SettingsScreen(
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
     notificationsEnabled: Boolean,
