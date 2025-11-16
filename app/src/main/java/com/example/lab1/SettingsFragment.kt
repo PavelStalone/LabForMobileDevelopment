@@ -1,8 +1,12 @@
 package com.example.lab1
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +42,7 @@ import androidx.fragment.compose.content
 import com.example.lab1.store.StarWarsCache
 import com.example.lab1.store.datastore.SettingsDataStore
 import com.example.lab1.store.file.ExternalFileStorage
+import com.example.lab1.store.file.InternalFileStorage
 import com.example.lab1.store.inMemory.InMemoryCache
 import com.example.lab1.store.sharedPrefs.SettingsSharedPreferences
 import com.example.lab1.ui.icon.CloneTrooper
@@ -65,12 +70,23 @@ class SettingsFragment : Fragment() {
                         fileName = "starWarsCache",
                     )
                 }
+                val internalFile = remember(context) {
+                    InternalFileStorage(
+                        context = context,
+                        fileName = "starWarsCache",
+                    )
+                }
 
                 val isDarkTheme by dataStore.currentTheme.collectAsState(false)
 
                 var isNotification by rememberSaveable { mutableStateOf(sharedPreferences.notification) }
                 var canRemoveBackup by remember { mutableStateOf(externalFile.findFileUri() != null) }
-                var fileCreatedDate by remember { mutableStateOf(externalFile.getFileCreationDateString() ?: "") }
+                var canRestoreBackup by remember { mutableStateOf(internalFile.fileExists()) }
+                var fileCreatedDate by remember {
+                    mutableStateOf(
+                        externalFile.getFileCreationDateString() ?: ""
+                    )
+                }
 
                 SettingsScreen(
                     modifier = Modifier.padding(innerPadding),
@@ -93,11 +109,28 @@ class SettingsFragment : Fragment() {
                         )
                         canRemoveBackup = externalFile.findFileUri() != null
                         fileCreatedDate = externalFile.getFileCreationDateString() ?: ""
+                        internalFile.deleteFile()
                     },
                     fileCreatedDate = fileCreatedDate,
-                    onDeleteBackup = {
+                    onRemoveBackup = {
+                        externalFile.readFromFile(StarWarsCache.serializer())?.let {
+                            internalFile.writeToFile(it, StarWarsCache.serializer())
+                            canRestoreBackup = true
+                        }
+                        externalFile.deleteFile()
                         fileCreatedDate = ""
                     },
+                    onRestoreBackup = {
+                        internalFile.readFromFile(StarWarsCache.serializer())?.let {
+                            Log.d("SettingsFragment", "Restore Cache: $it")
+                            externalFile.writeToFile(it, StarWarsCache.serializer())
+                            internalFile.deleteFile()
+                            canRestoreBackup = false
+                            canRemoveBackup = externalFile.findFileUri() != null
+                            fileCreatedDate = externalFile.getFileCreationDateString() ?: ""
+                        }
+                    },
+                    canRestoreBackup = canRestoreBackup
                 )
             }
         }
@@ -111,8 +144,10 @@ fun SettingsScreen(
     notificationsEnabled: Boolean,
     onNotificationsChange: (Boolean) -> Unit,
     canRemoveBackup: Boolean,
+    canRestoreBackup: Boolean,
     onCreateBackup: () -> Unit,
-    onDeleteBackup: () -> Unit,
+    onRemoveBackup: () -> Unit,
+    onRestoreBackup: () -> Unit,
     fileCreatedDate: String,
     modifier: Modifier = Modifier,
 ) {
@@ -195,7 +230,7 @@ fun SettingsScreen(
                         Text("Create")
                     }
                     Button(
-                        onClick = onDeleteBackup,
+                        onClick = onRemoveBackup,
                         colors = ButtonDefaults.buttonColors()
                             .copy(containerColor = MaterialTheme.colorScheme.error),
                         enabled = canRemoveBackup
@@ -204,12 +239,37 @@ fun SettingsScreen(
                     }
                 }
             }
-            Text(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(4.dp),
-                text = fileCreatedDate,
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                AnimatedVisibility(
+                    visible = fileCreatedDate != "",
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        text = fileCreatedDate,
+                    )
+                }
+                AnimatedVisibility(
+                    visible = canRestoreBackup,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    Button(
+                        onClick = onRestoreBackup,
+                    ) {
+                        Text("Restore")
+                    }
+                }
+            }
         }
     }
 }

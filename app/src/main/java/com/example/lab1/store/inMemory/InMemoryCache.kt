@@ -9,7 +9,7 @@ object InMemoryCache {
         private set
 
     fun save(cache: StarWarsCache) {
-        starWarsCache.copy(types = cache.types)
+        starWarsCache = starWarsCache.copy(types = cache.types)
     }
 
     fun savePage(type: Int, page: Int, data: List<StarWarsData>) {

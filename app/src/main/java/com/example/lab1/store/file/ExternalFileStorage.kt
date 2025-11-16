@@ -73,7 +73,8 @@ class ExternalFileStorage(
         resolver.query(uri, projection, null, null, null).use { cursor ->
             if (cursor != null && cursor.moveToFirst()) {
                 val dateModifiedIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
-                val dateModifiedSec = if (dateModifiedIndex != -1) cursor.getLong(dateModifiedIndex) else null
+                val dateModifiedSec =
+                    if (dateModifiedIndex != -1) cursor.getLong(dateModifiedIndex) else null
 
                 val timestampMs = when {
                     dateModifiedSec != null && dateModifiedSec > 0 -> dateModifiedSec * 1000
@@ -87,12 +88,14 @@ class ExternalFileStorage(
             }
         }
         null
-    }.onSuccess {
-        Log.d("ExternalFile", "on Success: $it")
-    }.onFailure {
-        Log.e("ExternalFile", "on Failure", it)
-    }
-        .getOrNull()
+    }.getOrNull()
+
+    fun deleteFile(): Boolean = runCatching {
+        val uri = requireNotNull(findFileUri())
+        val rowsDeleted = resolver.delete(uri, null, null)
+
+        rowsDeleted > 0
+    }.getOrDefault(false)
 
 
     private fun getOrCreateFile(): Uri? {
